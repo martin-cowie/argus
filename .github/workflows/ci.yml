@@ -6,13 +6,27 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
 
 jobs:
+  # Formatting doesn't vary by platform; check it once.
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --check
+
+  # Build, lint and test on every platform Argus supports. Clippy runs on each, since
+  # platform-specific code (keychain stores, the askpass helper) only compiles on its own.
   build:
+    name: build (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -24,11 +38,11 @@ jobs:
             libvulkan1 libfontconfig1-dev openssh-client
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          components: clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Lint
-        run: make lint
-      - name: Build
-        run: make build
+      - name: Clippy
+        run: cargo clippy --all-targets --locked
       - name: Test
-        run: make test
+        run: cargo test --locked
+      - name: Release build
+        run: cargo build --release --locked
