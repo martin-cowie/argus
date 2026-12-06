@@ -1,24 +1,28 @@
-SWIFT_FLAGS := $(shell scripts/swift-flags.sh)
-
-.PHONY: build run test app icon clean
+.PHONY: build run test lint app icon clean
 
 build:
-	swift build $(SWIFT_FLAGS)
+	cargo build
 
 run:
-	swift run $(SWIFT_FLAGS) Argus
+	cargo run
 
 test:
-	swift test $(SWIFT_FLAGS)
+	cargo test
 
+lint:
+	cargo fmt --check
+	cargo clippy --all-targets -- -D warnings
+
+# macOS only: wraps a release build in dist/Argus.app.
 app:
 	./scripts/bundle.sh
 
-# Regenerates Resources/AppIcon.png from the SVG; needs rsvg-convert (brew install librsvg).
+# Regenerates assets/AppIcon.png from the SVG; needs rsvg-convert (brew install librsvg).
 # Apple's icon grid centres 824px of artwork on a 1024px canvas.
 icon:
 	rsvg-convert --width 824 --height 824 --page-width 1024 --page-height 1024 --left 100 --top 100 \
-		--output Resources/AppIcon.png Resources/AppIcon.svg
+		--output assets/AppIcon.png assets/AppIcon.svg
 
 clean:
-	rm -rf .build dist
+	cargo clean
+	rm -rf dist
