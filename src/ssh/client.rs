@@ -368,13 +368,15 @@ mod tests {
             port: 1,
             username: "nobody".into(),
             authentication: Authentication::Key {
-                path: "/dev/null".into(),
+                path: std::env::temp_dir().join("argus-test-no-such-key"),
             },
         };
         let error = block_on(SshClient::new(host, None).run("true")).unwrap_err();
         match error.downcast_ref() {
-            Some(SshError::ConnectionFailed(message)) => {
-                assert!(message.contains("refused"), "{message}")
+            // Unix refuses at once; Windows retries a closed port and words it differently.
+            Some(SshError::ConnectionFailed(_message)) => {
+                #[cfg(unix)]
+                assert!(_message.contains("refused"), "{_message}")
             }
             _ => panic!("unexpected error: {error}"),
         }
